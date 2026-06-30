@@ -32,6 +32,7 @@ func ScanTokens(input string) ([]tokens.Token, error) {
 		}
 	}
 
+	l.tokens = append(l.tokens, tokens.Token{Type: tokens.EOF})
 	return l.tokens, nil
 }
 
@@ -41,30 +42,36 @@ func (l *Lexer) isAtEnd() bool {
 
 // reads byte by byte
 func (l *Lexer) advance() byte {
-	ch := l.input[l.currentPosition]
-	for isBlank(ch) {
-		l.currentPosition++
+	if l.isAtEnd() {
+		return 0
 	}
+
+	ch := l.input[l.currentPosition]
+	l.currentPosition++
 	return ch
 }
 
 func (l *Lexer) peek(pos int) byte {
-	if pos >= len(l.input) {
+	if pos < 0 || pos >= len(l.input) {
 		return ' '
 	}
 	return l.input[pos]
 }
 
-func (l *Lexer) scanNumber(pos int) string {
-	start := pos
+func (l *Lexer) scanNumber(start int) string {
+	pos := start
 
-	// read until encountring an non digit character
 	for isDigit(l.peek(pos)) {
 		pos++
 	}
 
-	// move the currentpostion of the lexer
 	l.currentPosition = pos
+	if start < 0 || start > len(l.input) {
+		return ""
+	}
+	if pos > len(l.input) {
+		pos = len(l.input)
+	}
 
 	return l.input[start:pos]
 }
@@ -78,12 +85,21 @@ func isBlank(ch byte) bool {
 }
 
 func (l *Lexer) scanNextToken() (tokens.Token, error) {
+	for !l.isAtEnd() && isBlank(l.peek(l.currentPosition)) {
+		l.currentPosition++
+	}
+
+	if l.isAtEnd() {
+		return tokens.Token{Type: tokens.EOF}, nil
+	}
+
 	char := l.advance()
 
 	if isDigit(char) {
+		start := l.currentPosition - 1
 		return tokens.Token{
 			Type:    tokens.NUMBER,
-			Literal: l.scanNumber(l.currentPosition - 1),
+			Literal: l.scanNumber(start),
 		}, nil
 	}
 
