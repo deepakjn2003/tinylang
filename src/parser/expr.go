@@ -1,9 +1,14 @@
 package parser
 
-import "github.com/deepakjn2003/tinylang/src/tokens"
+import (
+	"fmt"
+
+	"github.com/deepakjn2003/tinylang/src/tokens"
+)
 
 type Expr interface {
 	isExpr()
+	String() string
 }
 
 // Number Literal that only contians number
@@ -12,6 +17,9 @@ type NumberLiteral struct {
 }
 
 func (NumberLiteral) isExpr() {}
+func (n NumberLiteral) String() string {
+	return fmt.Sprintf("%d", n.Value)
+}
 
 // Binary epression [ E 'OP' E]
 type Binary struct {
@@ -21,3 +29,6 @@ type Binary struct {
 }
 
 func (Binary) isExpr() {}
+func (b Binary) String() string{
+	return fmt.Sprintf("(%s %s %s)", b.Operator.Literal, b.Left, b.Right)
+}

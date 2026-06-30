@@ -5,17 +5,26 @@ import (
 	"log"
 
 	"github.com/deepakjn2003/tinylang/src/lexer"
+	"github.com/deepakjn2003/tinylang/src/parser"
 )
 
 func main() {
-	str_1 := "     1 + 2"
+	str_1 := "   (1 * (2 + 3)) / (6*1) "
 
-	tokens, err := lexer.ScanTokens(str_1)
+	tkns, err := lexer.ScanTokens(str_1)
 	if err != nil {
 		log.Fatal(err)
 	}
 
-	for _, token := range tokens {
+	for _, token := range tkns {
 		fmt.Println(token)
 	}
+
+	p := parser.NewParser(tkns)
+	expr, err := p.Parse()
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	fmt.Println(expr)
 }
