@@ -15,9 +15,9 @@ func (NumberLiteral) isExpr() {}
 
 // Binary epression [ E 'OP' E]
 type Binary struct {
-	Left      Expr
-	Opertater tokens.Token
-	Right     Expr
+	Left     Expr
+	Operator tokens.Token
+	Right    Expr
 }
 
 func (Binary) isExpr() {}
