@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"log"
 
+	"github.com/deepakjn2003/tinylang/src/compiler"
 	"github.com/deepakjn2003/tinylang/src/lexer"
 	"github.com/deepakjn2003/tinylang/src/parser"
 )
@@ -27,4 +28,11 @@ func main() {
 	}
 
 	fmt.Println(expr)
+
+	comp := compiler.NewCompiler()
+	instructions := comp.Compile(expr)
+
+	for _, instruction := range instructions {
+		fmt.Println(instruction)
+	}
 }
