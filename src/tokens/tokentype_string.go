@@ -17,11 +17,15 @@ func _() {
 	_ = x[CLOSE_PAREN-6]
 	_ = x[EOF-7]
 	_ = x[BLANK-8]
+	_ = x[IDENTIFIER-9]
+	_ = x[LET-10]
+	_ = x[EQUAL-11]
+	_ = x[SIMICOLON-12]
 }
 
-const _TokenType_name = "NUMBERPLUSMINUSSTARSLASHOPEN_PARENCLOSE_PARENEOFBLANK"
+const _TokenType_name = "NUMBERPLUSMINUSSTARSLASHOPEN_PARENCLOSE_PARENEOFBLANKIDENTIFIERLETEQUALSIMICOLON"
 
-var _TokenType_index = [...]uint8{0, 6, 10, 15, 19, 24, 34, 45, 48, 53}
+var _TokenType_index = [...]uint8{0, 6, 10, 15, 19, 24, 34, 45, 48, 53, 63, 66, 71, 80}
 
 func (i TokenType) String() string {
 	idx := int(i) - 0

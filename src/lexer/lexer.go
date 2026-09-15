@@ -76,12 +76,34 @@ func (l *Lexer) scanNumber(start int) string {
 	return l.input[start:pos]
 }
 
+func (l *Lexer) scanIndentifier(start int) string {
+	pos := start
+
+	for isLetter(l.peek(pos)) {
+		pos++
+	}
+
+	l.currentPosition = pos
+	if start < 0 || start > len(l.input) {
+		return ""
+	}
+	if pos > len(l.input) {
+		pos = len(l.input)
+	}
+
+	return l.input[start:pos]
+}
+
 func isDigit(b byte) bool {
 	return b >= '0' && b <= '9'
 }
 
 func isBlank(ch byte) bool {
 	return ch == ' ' || ch == '\n' || ch == '\r' || ch == '\t'
+}
+
+func isLetter(ch byte) bool {
+	return ch >= 'a' && ch <= 'z' || ch >= 'A' && ch <= 'Z'
 }
 
 func (l *Lexer) scanNextToken() (tokens.Token, error) {
@@ -103,6 +125,17 @@ func (l *Lexer) scanNextToken() (tokens.Token, error) {
 		}, nil
 	}
 
+	if isLetter(char) {
+		start := l.currentPosition - 1
+		literal := l.scanIndentifier(start)
+
+		if literal == "let" {
+			return tokens.Token{Type: tokens.LET, Literal: literal}, nil
+		}
+
+		return tokens.Token{Type: tokens.IDENTIFIER, Literal: literal}, nil
+	}
+
 	switch char {
 	case '+':
 		return getToken(tokens.PLUS, char), nil
@@ -116,6 +149,10 @@ func (l *Lexer) scanNextToken() (tokens.Token, error) {
 		return getToken(tokens.OPEN_PAREN, char), nil
 	case ')':
 		return getToken(tokens.CLOSE_PAREN, char), nil
+	case '=':
+		return getToken(tokens.EQUAL, char), nil
+	case ';':
+		return getToken(tokens.SIMICOLON, char), nil
 	case ' ', '\n', '\r', '\t':
 		// white spaces; must return BLANK token that must me skipped
 		return tokens.Token{

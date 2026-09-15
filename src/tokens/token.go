@@ -29,6 +29,10 @@ const (
 	CLOSE_PAREN
 	EOF
 	BLANK
+	IDENTIFIER
+	LET
+	EQUAL
+	SIMICOLON
 )
 
 type Token struct {

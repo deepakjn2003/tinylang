@@ -29,6 +29,16 @@ type Binary struct {
 }
 
 func (Binary) isExpr() {}
-func (b Binary) String() string{
+func (b Binary) String() string {
 	return fmt.Sprintf("(%s %s %s)", b.Operator.Literal, b.Left, b.Right)
+}
+
+// variable
+type Variable struct {
+	Name string
+}
+
+func (Variable) isExpr() {}
+func (v Variable) String() string {
+	return v.Name
 }
