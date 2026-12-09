@@ -9,9 +9,15 @@ const (
 	OpSub
 	OpMul
 	OpDiv
+	OpNeg
 
-	// store instructions
+	// stack instructions
 	OpPushInt
+	OpPop
+
+	// variable instructions
+	OpLoadGlobal
+	OpStoreGlobal
 )
 
 type Instruction struct {
@@ -29,9 +35,17 @@ func (i Instruction) String() string {
 		return "MUL"
 	case OpDiv:
 		return "DIV"
+	case OpNeg:
+		return "NEG"
 	case OpPushInt:
 		return fmt.Sprintf("PUSH_INT %d", i.Operand)
+	case OpPop:
+		return "POP"
+	case OpLoadGlobal:
+		return fmt.Sprintf("LOAD_GLOBAL %d", i.Operand)
+	case OpStoreGlobal:
+		return fmt.Sprintf("STORE_GLOBAL %d", i.Operand)
 	}
 
-	return ""
+	return fmt.Sprintf("UNKNOWN(%d)", i.Opcode)
 }

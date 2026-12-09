@@ -8,20 +8,34 @@ import (
 	"github.com/deepakjn2003/tinylang/src/tokens"
 )
 
+/*
+Grammar:
+
+program     -> statement* EOF
+statement   -> "let" IDENTIFIER "=" expression ";" | expression ";"
+expression  -> term ( ( "+" | "-" ) term )*
+term        -> factor ( ( "*" | "/" ) factor )*
+factor      -> "-" factor | NUMBER | IDENTIFIER | "(" expression ")"
+*/
+
 type parser struct {
-	CurrentPosition int
-	Tokens          []tokens.Token
+	currentPosition int
+	tokens          []tokens.Token
 }
 
 func NewParser(tokens []tokens.Token) *parser {
 	return &parser{
-		CurrentPosition: 0,
-		Tokens:          tokens,
+		currentPosition: 0,
+		tokens:          tokens,
 	}
 }
 
 func (p *parser) peek() tokens.Token {
-	return p.Tokens[p.CurrentPosition]
+	if p.currentPosition >= len(p.tokens) {
+		return tokens.Token{Type: tokens.EOF}
+	}
+
+	return p.tokens[p.currentPosition]
 }
 
 func (p *parser) isAtEnd() bool {
@@ -32,7 +46,7 @@ func (p *parser) advance() tokens.Token {
 	current := p.peek()
 
 	if !p.isAtEnd() {
-		p.CurrentPosition++
+		p.currentPosition++
 	}
 
 	return current
@@ -51,7 +65,7 @@ func (p *parser) consume(tokenType tokens.TokenType, message string) (tokens.Tok
 		return p.advance(), nil
 	}
 
-	return tokens.Token{}, fmt.Errorf("Failed to parse: %s", message)
+	return tokens.Token{}, errorAt(p.peek(), "%s (found %s)", message, p.peek().Type)
 }
 
 func (p *parser) match(tokenTypes ...tokens.TokenType) bool {
@@ -64,21 +78,74 @@ func (p *parser) match(tokenTypes ...tokens.TokenType) bool {
 }
 
 func (p *parser) prev() tokens.Token {
-	return p.Tokens[p.CurrentPosition-1]
+	return p.tokens[p.currentPosition-1]
 }
 
-func (p *parser) Parse() (Expr, error) {
+func errorAt(token tokens.Token, format string, args ...any) error {
+	return fmt.Errorf("line %d:%d: %s", token.Line, token.Column, fmt.Sprintf(format, args...))
+}
 
+func (p *parser) Parse() ([]Statement, error) {
+	statements := make([]Statement, 0)
+
+	for !p.isAtEnd() {
+		statement, err := p.parseStatement()
+		if err != nil {
+			return nil, err
+		}
+
+		statements = append(statements, statement)
+	}
+
+	return statements, nil
+}
+
+func (p *parser) parseStatement() (Statement, error) {
+	if p.match(tokens.LET) {
+		return p.parseVarDeclaration()
+	}
+
+	return p.parseExpressionStatement()
+}
+
+func (p *parser) parseVarDeclaration() (Statement, error) {
+	name, err := p.consume(tokens.IDENTIFIER, "expected variable name after 'let'")
+	if err != nil {
+		return nil, err
+	}
+
+	if _, err := p.consume(tokens.EQUAL, "expected '=' after variable name"); err != nil {
+		return nil, err
+	}
+
+	initializer, err := p.parseExpression()
+	if err != nil {
+		return nil, err
+	}
+
+	if _, err := p.consume(tokens.SEMICOLON, "expected ';' after variable declaration"); err != nil {
+		return nil, err
+	}
+
+	return VarDeclaration{
+		Name:        name.Literal,
+		Initializer: initializer,
+	}, nil
+}
+
+func (p *parser) parseExpressionStatement() (Statement, error) {
 	expression, err := p.parseExpression()
 	if err != nil {
 		return nil, err
 	}
 
-	if _, err := p.consume(tokens.EOF, "expected EOF to terminate the"); err != nil {
+	if _, err := p.consume(tokens.SEMICOLON, "expected ';' after expression"); err != nil {
 		return nil, err
 	}
 
-	return expression, nil
+	return ExpressionStmt{
+		Expression: expression,
+	}, nil
 }
 
 func (p *parser) parseExpression() (Expr, error) {
@@ -128,14 +195,35 @@ func (p *parser) parseTerm() (Expr, error) {
 }
 
 func (p *parser) parseFactor() (Expr, error) {
-	if p.match(tokens.NUMBER) {
-		val, err := strconv.Atoi(p.prev().Literal)
+	if p.match(tokens.MINUS) {
+		operator := p.prev()
+
+		operand, err := p.parseFactor()
 		if err != nil {
-			return nil, fmt.Errorf("failed to parse number %q", p.prev().Literal)
+			return nil, err
+		}
+
+		return Unary{
+			Operator: operator,
+			Operand:  operand,
+		}, nil
+	}
+
+	if p.match(tokens.NUMBER) {
+		literal := p.prev()
+		val, err := strconv.Atoi(literal.Literal)
+		if err != nil {
+			return nil, errorAt(literal, "invalid number %q: %v", literal.Literal, err)
 		}
 
 		return NumberLiteral{
 			Value: val,
+		}, nil
+	}
+
+	if p.match(tokens.IDENTIFIER) {
+		return Variable{
+			Name: p.prev().Literal,
 		}, nil
 	}
 
@@ -145,15 +233,15 @@ func (p *parser) parseFactor() (Expr, error) {
 			return nil, err
 		}
 
-		_, err = p.consume(tokens.CLOSE_PAREN, "expected ')'")
-		if err != nil {
+		if _, err := p.consume(tokens.CLOSE_PAREN, "expected ')'"); err != nil {
 			return nil, err
 		}
 
 		return expr, nil
 	}
 
-	return nil, fmt.Errorf(
+	return nil, errorAt(
+		p.peek(),
 		"expected expression, found %s",
 		p.peek().Type,
 	)

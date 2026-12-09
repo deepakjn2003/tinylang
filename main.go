@@ -8,38 +8,68 @@ import (
 	"github.com/deepakjn2003/tinylang/src/lexer"
 	"github.com/deepakjn2003/tinylang/src/machine"
 	"github.com/deepakjn2003/tinylang/src/parser"
+	"github.com/deepakjn2003/tinylang/src/tokens"
 )
 
 func main() {
-	str_1 := "let x =  (1 * (2 + 3)) / (5*1) "
-
-	tkns, err := lexer.ScanTokens(str_1)
-	if err != nil {
+	if err := run(); err != nil {
 		log.Fatal(err)
+	}
+}
+
+func run() error {
+	source := "let x = (1 * (2 + 3)) / (5 * 1);\nx + 1;"
+
+	tkns, program, instructions, err := compile(source)
+	if err != nil {
+		return err
 	}
 
 	for _, token := range tkns {
 		fmt.Println(token)
 	}
 
-	p := parser.NewParser(tkns)
-	expr, err := p.Parse()
-	if err != nil {
-		log.Fatal(err)
+	for _, statement := range program {
+		fmt.Println(statement)
 	}
-
-	fmt.Println(expr)
-
-	comp := compiler.NewCompiler()
-	instructions := comp.Compile(expr)
 
 	for _, instruction := range instructions {
 		fmt.Println(instruction)
 	}
 
-	vm := machine.NewVM()
+	result, err := machine.NewVM().Run(instructions)
+	if err != nil {
+		return err
+	}
 
-	result := vm.Run(instructions)
+	fmt.Println("result:", result)
+	return nil
+}
 
-	fmt.Println("result: " + fmt.Sprint(result) + "\n")
+func compile(source string) ([]tokens.Token, []parser.Statement, []compiler.Instruction, error) {
+	tkns, err := lexer.ScanTokens(source)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+
+	program, err := parser.NewParser(tkns).Parse()
+	if err != nil {
+		return nil, nil, nil, err
+	}
+
+	instructions, err := compiler.NewCompiler().Compile(program)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+
+	return tkns, program, instructions, nil
+}
+
+func eval(source string) (int, error) {
+	_, _, instructions, err := compile(source)
+	if err != nil {
+		return 0, err
+	}
+
+	return machine.NewVM().Run(instructions)
 }

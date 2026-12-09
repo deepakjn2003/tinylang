@@ -1,17 +1,3 @@
-/*
-Context-free grammar
-
-*	E -> E + T
-*	E -> E - T
-*	E -> T
-
-*	T -> T * F
-*	T -> T / F
-*	T -> F
-
-*	T -> integer
-*	T -> (E) another expression
-*/
 package tokens
 
 import "fmt"
@@ -28,18 +14,21 @@ const (
 	OPEN_PAREN
 	CLOSE_PAREN
 	EOF
-	BLANK
 	IDENTIFIER
 	LET
 	EQUAL
-	SIMICOLON
+	SEMICOLON
 )
 
+// Token is a single lexical unit. Line and Column are 1-based and point at
+// the first character of the token.
 type Token struct {
 	Type    TokenType
 	Literal string
+	Line    int
+	Column  int
 }
 
 func (t Token) String() string {
-	return fmt.Sprintf("Type: %s, Literal: %s", t.Type, t.Literal)
+	return fmt.Sprintf("%d:%d %s %q", t.Line, t.Column, t.Type, t.Literal)
 }

@@ -8,31 +8,34 @@ import (
 
 type Lexer struct {
 	currentPosition int
+	line            int
+	column          int
 	input           string
 	tokens          []tokens.Token
 }
 
 func ScanTokens(input string) ([]tokens.Token, error) {
-
 	l := &Lexer{
-		currentPosition: 0,
-		input:           input,
-		tokens:          make([]tokens.Token, 0),
+		input:  input,
+		line:   1,
+		column: 1,
+		tokens: make([]tokens.Token, 0),
 	}
 
 	for !l.isAtEnd() {
 		token, err := l.scanNextToken()
-
 		if err != nil {
 			return nil, err
 		}
 
-		if token.Type != tokens.BLANK {
-			l.tokens = append(l.tokens, token)
+		if token.Type == tokens.EOF {
+			break
 		}
+
+		l.tokens = append(l.tokens, token)
 	}
 
-	l.tokens = append(l.tokens, tokens.Token{Type: tokens.EOF})
+	l.tokens = append(l.tokens, newToken(tokens.EOF, "", l.line, l.column))
 	return l.tokens, nil
 }
 
@@ -40,7 +43,7 @@ func (l *Lexer) isAtEnd() bool {
 	return l.currentPosition >= len(l.input)
 }
 
-// reads byte by byte
+// advance consumes and returns the current byte, keeping line/column in sync.
 func (l *Lexer) advance() byte {
 	if l.isAtEnd() {
 		return 0
@@ -48,50 +51,45 @@ func (l *Lexer) advance() byte {
 
 	ch := l.input[l.currentPosition]
 	l.currentPosition++
+
+	if ch == '\n' {
+		l.line++
+		l.column = 1
+	} else {
+		l.column++
+	}
+
 	return ch
 }
 
-func (l *Lexer) peek(pos int) byte {
-	if pos < 0 || pos >= len(l.input) {
-		return ' '
+// peek returns the current byte without consuming it. At the end of the input
+// it returns 0, which matches no digit, letter or punctuation.
+func (l *Lexer) peek() byte {
+	if l.isAtEnd() {
+		return 0
 	}
-	return l.input[pos]
+
+	return l.input[l.currentPosition]
 }
 
-func (l *Lexer) scanNumber(start int) string {
-	pos := start
+func (l *Lexer) scanNumber() string {
+	start := l.currentPosition
 
-	for isDigit(l.peek(pos)) {
-		pos++
+	for isDigit(l.peek()) {
+		l.advance()
 	}
 
-	l.currentPosition = pos
-	if start < 0 || start > len(l.input) {
-		return ""
-	}
-	if pos > len(l.input) {
-		pos = len(l.input)
-	}
-
-	return l.input[start:pos]
+	return l.input[start:l.currentPosition]
 }
 
-func (l *Lexer) scanIndentifier(start int) string {
-	pos := start
+func (l *Lexer) scanIdentifier() string {
+	start := l.currentPosition
 
-	for isLetter(l.peek(pos)) {
-		pos++
+	for isIdentifierPart(l.peek()) {
+		l.advance()
 	}
 
-	l.currentPosition = pos
-	if start < 0 || start > len(l.input) {
-		return ""
-	}
-	if pos > len(l.input) {
-		pos = len(l.input)
-	}
-
-	return l.input[start:pos]
+	return l.input[start:l.currentPosition]
 }
 
 func isDigit(b byte) bool {
@@ -106,67 +104,71 @@ func isLetter(ch byte) bool {
 	return ch >= 'a' && ch <= 'z' || ch >= 'A' && ch <= 'Z'
 }
 
+func isIdentifierStart(ch byte) bool {
+	return isLetter(ch) || ch == '_'
+}
+
+func isIdentifierPart(ch byte) bool {
+	return isLetter(ch) || isDigit(ch) || ch == '_'
+}
+
 func (l *Lexer) scanNextToken() (tokens.Token, error) {
-	for !l.isAtEnd() && isBlank(l.peek(l.currentPosition)) {
-		l.currentPosition++
+	for isBlank(l.peek()) {
+		l.advance()
 	}
 
 	if l.isAtEnd() {
-		return tokens.Token{Type: tokens.EOF}, nil
+		return newToken(tokens.EOF, "", l.line, l.column), nil
+	}
+
+	line, column := l.line, l.column
+
+	if isDigit(l.peek()) {
+		return newToken(tokens.NUMBER, l.scanNumber(), line, column), nil
+	}
+
+	if isIdentifierStart(l.peek()) {
+		literal := l.scanIdentifier()
+
+		if literal == "let" {
+			return newToken(tokens.LET, literal, line, column), nil
+		}
+
+		return newToken(tokens.IDENTIFIER, literal, line, column), nil
 	}
 
 	char := l.advance()
 
-	if isDigit(char) {
-		start := l.currentPosition - 1
-		return tokens.Token{
-			Type:    tokens.NUMBER,
-			Literal: l.scanNumber(start),
-		}, nil
-	}
-
-	if isLetter(char) {
-		start := l.currentPosition - 1
-		literal := l.scanIndentifier(start)
-
-		if literal == "let" {
-			return tokens.Token{Type: tokens.LET, Literal: literal}, nil
-		}
-
-		return tokens.Token{Type: tokens.IDENTIFIER, Literal: literal}, nil
-	}
-
 	switch char {
 	case '+':
-		return getToken(tokens.PLUS, char), nil
+		return newToken(tokens.PLUS, string(char), line, column), nil
 	case '-':
-		return getToken(tokens.MINUS, char), nil
+		return newToken(tokens.MINUS, string(char), line, column), nil
 	case '*':
-		return getToken(tokens.STAR, char), nil
+		return newToken(tokens.STAR, string(char), line, column), nil
 	case '/':
-		return getToken(tokens.SLASH, char), nil
+		return newToken(tokens.SLASH, string(char), line, column), nil
 	case '(':
-		return getToken(tokens.OPEN_PAREN, char), nil
+		return newToken(tokens.OPEN_PAREN, string(char), line, column), nil
 	case ')':
-		return getToken(tokens.CLOSE_PAREN, char), nil
+		return newToken(tokens.CLOSE_PAREN, string(char), line, column), nil
 	case '=':
-		return getToken(tokens.EQUAL, char), nil
+		return newToken(tokens.EQUAL, string(char), line, column), nil
 	case ';':
-		return getToken(tokens.SIMICOLON, char), nil
-	case ' ', '\n', '\r', '\t':
-		// white spaces; must return BLANK token that must me skipped
-		return tokens.Token{
-			Type: tokens.BLANK,
-		}, nil
-
+		return newToken(tokens.SEMICOLON, string(char), line, column), nil
 	}
-	return tokens.Token{}, fmt.Errorf("Unecpected charater: '%b' at postion: %d ", char, l.currentPosition)
 
+	return tokens.Token{}, fmt.Errorf(
+		"line %d:%d: unexpected character %q",
+		line, column, char,
+	)
 }
 
-func getToken(typ tokens.TokenType, lit byte) tokens.Token {
+func newToken(typ tokens.TokenType, literal string, line, column int) tokens.Token {
 	return tokens.Token{
 		Type:    typ,
-		Literal: string(lit),
+		Literal: literal,
+		Line:    line,
+		Column:  column,
 	}
 }
