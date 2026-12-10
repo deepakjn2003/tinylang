@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/deepakjn2003/tinylang/src/lexer"
-	"github.com/deepakjn2003/tinylang/src/parser"
+	"github.com/deepakjn2003/tinylang/lexer"
+	"github.com/deepakjn2003/tinylang/parser"
 )
 
 func parse(t *testing.T, source string) []parser.Statement {

@@ -4,11 +4,11 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/deepakjn2003/tinylang/src/compiler"
-	"github.com/deepakjn2003/tinylang/src/lexer"
-	"github.com/deepakjn2003/tinylang/src/machine"
-	"github.com/deepakjn2003/tinylang/src/parser"
-	"github.com/deepakjn2003/tinylang/src/tokens"
+	"github.com/deepakjn2003/tinylang/compiler"
+	"github.com/deepakjn2003/tinylang/lexer"
+	"github.com/deepakjn2003/tinylang/machine"
+	"github.com/deepakjn2003/tinylang/parser"
+	"github.com/deepakjn2003/tinylang/tokens"
 )
 
 func main() {

@@ -3,8 +3,8 @@ package compiler
 import (
 	"fmt"
 
-	"github.com/deepakjn2003/tinylang/src/parser"
-	"github.com/deepakjn2003/tinylang/src/tokens"
+	"github.com/deepakjn2003/tinylang/parser"
+	"github.com/deepakjn2003/tinylang/tokens"
 )
 
 type compiler struct {

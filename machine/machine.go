@@ -3,7 +3,7 @@ package machine
 import (
 	"fmt"
 
-	"github.com/deepakjn2003/tinylang/src/compiler"
+	"github.com/deepakjn2003/tinylang/compiler"
 )
 
 type VM struct {

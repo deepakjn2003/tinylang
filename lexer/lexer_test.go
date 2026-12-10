@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/deepakjn2003/tinylang/src/tokens"
+	"github.com/deepakjn2003/tinylang/tokens"
 )
 
 func TestScanTokens(t *testing.T) {

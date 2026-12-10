@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/deepakjn2003/tinylang/src/compiler"
-	"github.com/deepakjn2003/tinylang/src/machine"
+	"github.com/deepakjn2003/tinylang/compiler"
+	"github.com/deepakjn2003/tinylang/machine"
 )
 
 func run(t *testing.T, program ...compiler.Instruction) (int, error) {
