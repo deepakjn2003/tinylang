@@ -56,6 +56,47 @@ func TestParseProgram(t *testing.T) {
 				"answer;",
 			},
 		},
+		{
+			name:  "simple assignment",
+			input: "x = 1;",
+			want:  []string{"x = 1;"},
+		},
+		{
+			name:  "assignment with expression",
+			input: "x = 1 + 2 * 3;",
+			want:  []string{"x = (+ 1 (* 2 3));"},
+		},
+		{
+			name:  "assignment reads the variable being updated",
+			input: "let x = 1;\nx = x + 1;",
+			want: []string{
+				"let x = 1;",
+				"x = (+ x 1);",
+			},
+		},
+		{
+			name:  "assignment with identifier characters",
+			input: "foo_1 = bar2;",
+			want:  []string{"foo_1 = bar2;"},
+		},
+		{
+			name:  "identifier followed by semicolon is not assignment",
+			input: "x;",
+			want:  []string{"x;"},
+		},
+		{
+			name:  "identifier followed by operator is not assignment",
+			input: "x + 1;",
+			want:  []string{"(+ x 1);"},
+		},
+		{
+			name:  "assignment followed by expression statement",
+			input: "x = y;\nx;",
+			want: []string{
+				"x = y;",
+				"x;",
+			},
+		},
 	}
 
 	for _, test := range tests {
@@ -118,6 +159,31 @@ func TestParseErrors(t *testing.T) {
 			name:  "trailing operator",
 			input: "1 +;",
 			want:  []string{"line 1:4", "expected expression"},
+		},
+		{
+			name:  "missing assignment value",
+			input: "x = ;",
+			want:  []string{"line 1:5", "expected expression"},
+		},
+		{
+			name:  "missing semicolon after assignment",
+			input: "x = 1",
+			want:  []string{"line 1:6", "expected ';' after assignment"},
+		},
+		{
+			name:  "trailing token after assignment value",
+			input: "x = 1 2;",
+			want:  []string{"line 1:7", "expected ';' after assignment"},
+		},
+		{
+			name:  "trailing operator in assignment value",
+			input: "x = y +;",
+			want:  []string{"line 1:8", "expected expression"},
+		},
+		{
+			name:  "chained assignment is not supported",
+			input: "x = y = 1;",
+			want:  []string{"line 1:7", "expected ';' after assignment"},
 		},
 	}
 

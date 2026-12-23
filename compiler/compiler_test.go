@@ -116,6 +116,45 @@ func TestCompile(t *testing.T) {
 				op(compiler.OpNeg),
 			},
 		},
+		{
+			name:   "assignment updates an existing slot",
+			source: "let x = 1;\nx = 2;\nx;",
+			want: []compiler.Instruction{
+				pushInt(1),
+				global(compiler.OpStoreGlobal, 0),
+				pushInt(2),
+				global(compiler.OpStoreGlobal, 0),
+				global(compiler.OpLoadGlobal, 0),
+			},
+		},
+		{
+			name:   "assignment can read the variable being updated",
+			source: "let x = 1;\nx = x + 2;\nx;",
+			want: []compiler.Instruction{
+				pushInt(1),
+				global(compiler.OpStoreGlobal, 0),
+				global(compiler.OpLoadGlobal, 0),
+				pushInt(2),
+				op(compiler.OpAdd),
+				global(compiler.OpStoreGlobal, 0),
+				global(compiler.OpLoadGlobal, 0),
+			},
+		},
+		{
+			name:   "assignment uses the correct slot for another variable",
+			source: "let x = 1;\nlet y = 2;\nx = y * 3;\nx;",
+			want: []compiler.Instruction{
+				pushInt(1),
+				global(compiler.OpStoreGlobal, 0),
+				pushInt(2),
+				global(compiler.OpStoreGlobal, 1),
+				global(compiler.OpLoadGlobal, 1),
+				pushInt(3),
+				op(compiler.OpMul),
+				global(compiler.OpStoreGlobal, 0),
+				global(compiler.OpLoadGlobal, 0),
+			},
+		},
 	}
 
 	for _, test := range tests {
@@ -146,6 +185,21 @@ func TestCompileErrors(t *testing.T) {
 		{
 			name:   "undefined variable in initializer",
 			source: "let x = y;",
+			want:   `undefined variable "y"`,
+		},
+		{
+			name:   "assignment to undefined variable",
+			source: "x = 1;\nx;",
+			want:   "cannot assign to an undefined variable",
+		},
+		{
+			name:   "assignment before declaration",
+			source: "x = 1;\nlet x = 2;\nx;",
+			want:   "cannot assign to an undefined variable",
+		},
+		{
+			name:   "undefined variable in assignment value",
+			source: "let x = 1;\nx = y + 1;\nx;",
 			want:   `undefined variable "y"`,
 		},
 	}

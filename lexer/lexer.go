@@ -6,6 +6,12 @@ import (
 	"github.com/deepakjn2003/tinylang/tokens"
 )
 
+var (
+	keywordsTable = map[string]tokens.TokenType{
+		"let": tokens.LET,
+	}
+)
+
 type Lexer struct {
 	currentPosition int
 	line            int
@@ -130,8 +136,8 @@ func (l *Lexer) scanNextToken() (tokens.Token, error) {
 	if isIdentifierStart(l.peek()) {
 		literal := l.scanIdentifier()
 
-		if literal == "let" {
-			return newToken(tokens.LET, literal, line, column), nil
+		if token, ok := keywordsTable[literal]; ok {
+			return newToken(token, literal, line, column), nil
 		}
 
 		return newToken(tokens.IDENTIFIER, literal, line, column), nil

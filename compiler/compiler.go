@@ -56,6 +56,17 @@ func (c *compiler) compileStatement(statement parser.Statement, last bool) error
 			c.addOperation(Instruction{Opcode: OpPop})
 		}
 
+	case parser.AssignStmt:
+		slot, ok := c.globals[v.Name]
+		if !ok {
+			return fmt.Errorf("cannot assign to an undefined variable")
+		}
+		if err := c.emitExpr(v.Value); err != nil {
+			return err
+		}
+
+		c.addOperation(Instruction{Opcode: OpStoreGlobal, Operand: slot})
+
 	default:
 		return fmt.Errorf("cannot compile statement %T", statement)
 	}

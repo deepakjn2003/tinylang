@@ -12,7 +12,7 @@ import (
 Grammar:
 
 program     -> statement* EOF
-statement   -> "let" IDENTIFIER "=" expression ";" | expression ";"
+statement   -> "let" IDENTIFIER "=" expression ";" | IDENTIFIER "=" expression ";" | expression ";"
 expression  -> term ( ( "+" | "-" ) term )*
 term        -> factor ( ( "*" | "/" ) factor )*
 factor      -> "-" factor | NUMBER | IDENTIFIER | "(" expression ")"
@@ -36,6 +36,14 @@ func (p *parser) peek() tokens.Token {
 	}
 
 	return p.tokens[p.currentPosition]
+}
+
+func (p *parser) peekNext() tokens.Token {
+	if p.currentPosition+1 >= len(p.tokens) {
+		return tokens.Token{Type: tokens.EOF}
+	}
+
+	return p.tokens[p.currentPosition+1]
 }
 
 func (p *parser) isAtEnd() bool {
@@ -103,6 +111,9 @@ func (p *parser) Parse() ([]Statement, error) {
 func (p *parser) parseStatement() (Statement, error) {
 	if p.match(tokens.LET) {
 		return p.parseVarDeclaration()
+	}
+	if p.check(tokens.IDENTIFIER) && p.peekNext().Type == tokens.EQUAL {
+		return p.parseAssignment()
 	}
 
 	return p.parseExpressionStatement()
@@ -245,4 +256,30 @@ func (p *parser) parseFactor() (Expr, error) {
 		"expected expression, found %s",
 		p.peek().Type,
 	)
+}
+
+func (p *parser) parseAssignment() (Statement, error) {
+	name, err := p.consume(tokens.IDENTIFIER, "expected variable in the assignment")
+	if err != nil {
+		return nil, err
+	}
+
+	if _, err := p.consume(tokens.EQUAL, "expected an '=' after the variable"); err != nil {
+		return nil, err
+	}
+
+	value, err := p.parseExpression()
+	if err != nil {
+		return nil, err
+	}
+
+	if _, err := p.consume(tokens.SEMICOLON, "expected ';' after assignment"); err != nil {
+		return nil, err
+	}
+
+	return AssignStmt{
+		Name: name.Literal,
+		Value: value,
+	}, nil
+
 }

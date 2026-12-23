@@ -41,6 +41,41 @@ func TestEval(t *testing.T) {
 			source: "let x = (1 * (2 + 3)) / (5 * 1);\nx + 1;",
 			want:   2,
 		},
+		{
+			name:   "assignment updates a variable",
+			source: "let x = 1;\nx = 2;\nx;",
+			want:   2,
+		},
+		{
+			name:   "assignment reads the old value",
+			source: "let x = 2;\nx = x + 3;\nx;",
+			want:   5,
+		},
+		{
+			name:   "assignment from another variable",
+			source: "let x = 2;\nlet y = 5;\nx = y * 2;\nx;",
+			want:   10,
+		},
+		{
+			name:   "multiple assignments",
+			source: "let x = 1;\nx = x + 1;\nx = x * 3;\nx;",
+			want:   6,
+		},
+		{
+			name:   "assignment with unary minus",
+			source: "let x = 5;\nx = -x;\nx;",
+			want:   -5,
+		},
+		{
+			name:   "swap variables with a temporary",
+			source: "let a = 1;\nlet b = 2;\nlet t = a;\na = b;\nb = t;\na * 10 + b;",
+			want:   21,
+		},
+		{
+			name:   "updated variables in later operations",
+			source: "let x = 2;\nlet y = 3;\nx = x + y;\ny = x * y;\nx + y;",
+			want:   20,
+		},
 	}
 
 	for _, test := range tests {
@@ -82,6 +117,16 @@ func TestEvalErrors(t *testing.T) {
 			name:   "runtime error",
 			source: "1 / 0;",
 			want:   "division by zero",
+		},
+		{
+			name:   "assignment to undefined variable",
+			source: "x = 1;\nx;",
+			want:   "cannot assign to an undefined variable",
+		},
+		{
+			name:   "undefined variable in assignment value",
+			source: "let x = 1;\nx = y;\nx;",
+			want:   `undefined variable "y"`,
 		},
 	}
 
